@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ОПТИКА LAB — Симулятор геометричної та хвильової оптики</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #111827;
+      --surface-2: #172033;
+      --border: rgba(56, 189, 248, 0.18);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --red: #ff2a5f;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --purple: #a78bfa;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header & Tabs */
+    header {
+      background: rgba(17, 24, 39, 0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: 0.04em;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan), 0 0 22px var(--cyan);
+    }
+
+    .brand span {
+      color: var(--cyan);
+      font-weight: 500;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: #090d16;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+
+    .tab-btn.active {
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.4);
+    }
+
+    .challenge-toggle {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(255, 42, 95, 0.18));
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .challenge-toggle:hover {
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .challenge-toggle.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(255, 42, 95, 0.28));
+      border-color: var(--amber);
+    }
+
+    .badge-count {
+      background: rgba(11, 15, 25, 0.75);
+      color: var(--amber);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+
+    /* Main Workspace */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1700px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .canvas-stage {
+      position: relative;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      min-height: 540px;
+      height: calc(100vh - 102px);
+      display: flex;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.65);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Floating HUD overlays on canvas */
+    .hud-top-left {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100% - 28px);
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 15, 25, 0.84);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      backdrop-filter: blur(6px);
+      width: fit-content;
+    }
+
+    .hud-alert {
+      background: rgba(255, 42, 95, 0.16);
+      border: 1px solid var(--red);
+      color: #ffd1dc;
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(255, 42, 95, 0.35);
+      animation: pulseGlow 1.5s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 10px rgba(255, 42, 95, 0.28); }
+      to { box-shadow: 0 0 22px rgba(255, 42, 95, 0.55); }
+    }
+
+    .hud-bottom-left {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: rgba(11, 15, 25, 0.72);
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+
+    /* Right Control Panel */
+    aside.panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: calc(100vh - 102px);
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    aside.panel::-webkit-scrollbar { width: 6px; }
+    aside.panel::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 99px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Controls */
+    .control-group {
+      margin-bottom: 13px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+    }
+
+    .control-val {
+      font-family: var(--mono);
+      color: var(--cyan);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: #1f2937;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #0b0f19;
+      box-shadow: 0 0 10px var(--cyan);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+    .spectrum-slider {
+      background: linear-gradient(90deg,
+        #6b00ff 0%, #0044ff 18%, #00d4ff 32%,
+        #00ff55 48%, #d4ff00 62%, #ff8800 76%, #ff0022 100%
+      ) !important;
+      height: 8px !important;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .btn-chip {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: center;
+    }
+
+    .btn-chip:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    .btn-chip.active {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #090d16;
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    /* Live readout badges */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .stat-box {
+      background: #0c1220;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Theory & Formulas */
+    details.theory-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    details.theory-card summary {
+      list-style: none;
+      padding: 13px 15px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    details.theory-card summary::-webkit-details-marker { display: none; }
+
+    details.theory-card summary::after {
+      content: "▾";
+      font-size: 1rem;
+      transition: transform 0.2s;
+    }
+
+    details.theory-card[open] summary::after { transform: rotate(180deg); }
+
+    .theory-body {
+      padding: 0 15px 15px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .theory-text { margin: 10px 0 12px; }
+
+    .formula-box {
+      background: #090e1a;
+      border: 1px solid rgba(34, 211, 238, 0.2);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+    }
+
+    .formula-main {
+      color: #f8fafc;
+      font-weight: 700;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .formula-live {
+      color: var(--cyan);
+      font-size: 0.8rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.82em;
+      line-height: 1.1;
+    }
+    .frac .num { border-bottom: 1px solid currentColor; padding: 0 3px 1px; }
+    .frac .den { padding: 1px 3px 0; }
+
+    /* Challenge Panel */
+    .challenge-card {
+      background: linear-gradient(160deg, rgba(23, 32, 51, 0.96), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.12);
+    }
+
+    .challenge-card.hidden { display: none; }
+
+    .challenge-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .ch-btn {
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .ch-btn.active {
+      border-color: var(--amber);
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.15);
+    }
+
+    .ch-btn.done {
+      border-color: var(--green);
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.15);
+    }
+
+    .ch-desc {
+      font-size: 0.86rem;
+      line-height: 1.48;
+      margin-bottom: 10px;
+      color: #f1f5f9;
+    }
+
+    .ch-status {
+      font-size: 0.82rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      margin-bottom: 10px;
+      color: var(--muted);
+    }
+
+    .ch-status.success {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: var(--green);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    .ch-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-hint {
+      flex: 1;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-hint:hover { background: rgba(245, 158, 11, 0.24); }
+
+    .btn-next {
+      flex: 1;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid var(--green);
+      color: #a7f3d0;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-next:hover { background: rgba(16, 185, 129, 0.34); }
+
+    .ch-hint-box {
+      margin-top: 9px;
+      font-size: 0.81rem;
+      line-height: 1.45;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.1);
+      border-left: 3px solid var(--amber);
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: none;
+    }
+    .ch-hint-box.show { display: block; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 980px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+      .canvas-stage {
+        height: 460px;
+        min-height: 400px;
+      }
+      aside.panel {
+        height: auto;
+        overflow-y: visible;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      ОПТИКА LAB <span>// Геометрична та хвильова оптика</span>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="snell">1. Заломлення (Снелліус)</button>
+      <button class="tab-btn" data-tab="lens">2. Тонка лінза</button>
+      <button class="tab-btn" data-tab="grating">3. Дифракційна ґратка</button>
+    </nav>
+
+    <button class="challenge-toggle" id="btnChallengeToggle">
+      <span>Перевірити знання (3 завдання)</span>
+      <span class="badge-count" id="challengeBadge">0/3</span>
+    </button>
+  </header>
+
+  <main>
+    <section class="canvas-stage" id="canvasStage">
+      <canvas id="simCanvas"></canvas>
+      <div class="hud-top-left" id="hudTopLeft"></div>
+      <div class="hud-bottom-left" id="hudBottomLeft"></div>
+    </section>
+
+    <aside class="panel">
+      <!-- Challenge Mode Card -->
+      <div class="card challenge-card hidden" id="challengeCard">
+        <div class="card-title" style="color: var(--amber);">
+          <span>Режим «Челленджі»</span>
+          <span id="chProgressText" style="font-family: var(--mono);">Пройдено: 0/3</span>
+        </div>
+
+        <div class="challenge-tabs">
+          <button class="ch-btn active" data-ch="0">Завдання 1</button>
+          <button class="ch-btn" data-ch="1">Завдання 2</button>
+          <button class="ch-btn" data-ch="2">Завдання 3</button>
+        </div>
+
+        <div class="ch-desc" id="chDesc"></div>
+        <div class="ch-status" id="chStatus"></div>
+
+        <div class="ch-actions">
+          <button class="btn-hint" id="btnHint">💡 Підказка</button>
+          <button class="btn-next hidden" id="btnNextCh">Наступне завдання →</button>
+        </div>
+        <div class="ch-hint-box" id="chHintBox"></div>
+      </div>
+
+      <!-- TAB 1: Snell Controls -->
+      <div class="card" id="ctrl-snell">
+        <div class="card-title">Параметри заломлення</div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="snellAlpha">Кут падіння (α)</label>
+            <span class="control-val" id="valSnellAlpha">35°</span>
+          </div>
+          <input type="range" id="snellAlpha" min="0" max="89" step="0.5" value="35" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="snellN1">Середовище 1 (n₁)</label>
+            <span class="control-val" id="valSnellN1">1.00</span>
+          </div>
+          <input type="range" id="snellN1" min="1.00" max="2.50" step="0.01" value="1.00" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="snellN2">Середовище 2 (n₂)</label>
+            <span class="control-val" id="valSnellN2">1.33</span>
+          </div>
+          <input type="range" id="snellN2" min="1.00" max="2.50" step="0.01" value="1.33" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header"><label>Швидкі пресети</label></div>
+          <div class="preset-row">
+            <button class="btn-chip" data-preset="air-water">Повітря → Вода</button>
+            <button class="btn-chip" data-preset="glass-air">Скло → Повітря</button>
+            <button class="btn-chip" data-preset="diamond-air">Алмаз → Повітря</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Кут заломлення (β)</div>
+            <div class="stat-value" id="statBeta">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Граничний кут (α₀)</div>
+            <div class="stat-value" id="statCrit">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Thin Lens Controls -->
+      <div class="card hidden" id="ctrl-lens">
+        <div class="card-title">Параметри тонкої лінзи</div>
+
+        <div class="segmented">
+          <button class="btn-chip active" id="btnConverging">Збиральна (F &gt; 0)</button>
+          <button class="btn-chip" id="btnDiverging">Розсіювальна (F &lt; 0)</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="lensF">Фокусна відстань (|F|)</label>
+            <span class="control-val" id="valLensF">10.0 см</span>
+          </div>
+          <input type="range" id="lensF" min="4" max="22" step="0.5" value="10" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="lensD">Відстань до предмета (d)</label>
+            <span class="control-val" id="valLensD">18.0 см</span>
+          </div>
+          <input type="range" id="lensD" min="2" max="45" step="0.2" value="18" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="lensH">Висота предмета (h)</label>
+            <span class="control-val" id="valLensH">6.0 см</span>
+          </div>
+          <input type="range" id="lensH" min="1.5" max="11" step="0.5" value="6" />
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Відстань зображення (f)</div>
+            <div class="stat-value" id="statLensFimg">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Збільшення (Γ)</div>
+            <div class="stat-value" id="statLensGamma">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Diffraction Grating Controls -->
+      <div class="card hidden" id="ctrl-grating">
+        <div class="card-title">Параметри ґратки та лазера</div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="gratingLambda">Довжина хвилі (λ)</label>
+            <span class="control-val" id="valGratingLambda">532 нм</span>
+          </div>
+          <input type="range" class="spectrum-slider" id="gratingLambda" min="380" max="750" step="1" value="532" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="gratingD">Період ґратки (d)</label>
+            <span class="control-val" id="valGratingD">2.00 мкм</span>
+          </div>
+          <input type="range" id="gratingD" min="1.00" max="5.00" step="0.05" value="2.00" />
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Кут 1-го макс. (φ₁)</div>
+            <div class="stat-value" id="statPhi1">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Макс. порядок (kₘₐₓ)</div>
+            <div class="stat-value" id="statKmax">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Theory & Live Formulas -->
+      <details class="theory-card" open>
+        <summary>Теорія та живі формули</summary>
+        <div class="theory-body" id="theoryBody"></div>
+      </details>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      // ---------- STATE ----------
+      const state = {
+        tab: 'snell', // 'snell' | 'lens' | 'grating'
+        snell: {
+          alpha: 35,
+          n1: 1.00,
+          n2: 1.33
+        },
+        lens: {
+          type: 'converging', // 'converging' | 'diverging'
+          F: 10.0,
+          d: 18.0,
+          h: 6.0
+        },
+        grating: {
+          lambda: 532, // nm
+          d: 2.00      // um
+        },
+        challenge: {
+          active: false,
+          current: 0, // 0, 1, 2
+          completed: [false, false, false],
+          hintVisible: false,
+          targetPhiDeg: 17.16 // for Challenge 3 (590nm at d=2.0um -> sin(phi)=0.295)
+        },
+        drag: {
+          target: null // 'object' | 'focusL' | 'focusR'
+        }
+      };
+
+      // ---------- DOM REFERENCES ----------
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const stage = document.getElementById('canvasStage');
+      const hudTopLeft = document.getElementById('hudTopLeft');
+      const hudBottomLeft = document.getElementById('hudBottomLeft');
+      const theoryBody = document.getElementById('theoryBody');
+
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const ctrlPanels = {
+        snell: document.getElementById('ctrl-snell'),
+        lens: document.getElementById('ctrl-lens'),
+        grating: document.getElementById('ctrl-grating')
+      };
+
+      // Snell DOM
+      const snellAlpha = document.getElementById('snellAlpha');
+      const snellN1 = document.getElementById('snellN1');
+      const snellN2 = document.getElementById('snellN2');
+      const valSnellAlpha = document.getElementById('valSnellAlpha');
+      const valSnellN1 = document.getElementById('valSnellN1');
+      const valSnellN2 = document.getElementById('valSnellN2');
+      const statBeta = document.getElementById('statBeta');
+      const statCrit = document.getElementById('statCrit');
+
+      // Lens DOM
+      const btnConverging = document.getElementById('btnConverging');
+      const btnDiverging = document.getElementById('btnDiverging');
+      const lensF = document.getElementById('lensF');
+      const lensD = document.getElementById('lensD');
+      const lensH = document.getElementById('lensH');
+      const valLensF = document.getElementById('valLensF');
+      const valLensD = document.getElementById('valLensD');
+      const valLensH = document.getElementById('valLensH');
+      const statLensFimg = document.getElementById('statLensFimg');
+      const statLensGamma = document.getElementById('statLensGamma');
+
+      // Grating DOM
+      const gratingLambda = document.getElementById('gratingLambda');
+      const gratingD = document.getElementById('gratingD');
+      const valGratingLambda = document.getElementById('valGratingLambda');
+      const valGratingD = document.getElementById('valGratingD');
+      const statPhi1 = document.getElementById('statPhi1');
+      const statKmax = document.getElementById('statKmax');
+
+      // Challenge DOM
+      const btnChallengeToggle = document.getElementById('btnChallengeToggle');
+      const challengeBadge = document.getElementById('challengeBadge');
+      const challengeCard = document.getElementById('challengeCard');
+      const chProgressText = document.getElementById('chProgressText');
+      const chBtns = document.querySelectorAll('.ch-btn');
+      const chDesc = document.getElementById('chDesc');
+      const chStatus = document.getElementById('chStatus');
+      const btnHint = document.getElementById('btnHint');
+      const btnNextCh = document.getElementById('btnNextCh');
+      const chHintBox = document.getElementById('chHintBox');
+
+      let W = 800, H = 560, dpr = 1;
+
+      // ---------- UTILS ----------
+      const deg2rad = deg => (deg * Math.PI) / 180;
+      const rad2deg = rad => (rad * 180) / Math.PI;
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+      function wavelengthToRGB(wl) {
+        let r = 0, g = 0, b = 0;
+        if (wl >= 380 && wl < 440) { r = -(wl - 440) / (440 - 380); b = 1; }
+        else if (wl >= 440 && wl < 490) { g = (wl - 440) / (490 - 440); b = 1; }
+        else if (wl >= 490 && wl < 510) { g = 1; b = -(wl - 510) / (510 - 490); }
+        else if (wl >= 510 && wl < 580) { r = (wl - 510) / (580 - 510); g = 1; }
+        else if (wl >= 580 && wl < 645) { r = 1; g = -(wl - 645) / (645 - 580); }
+        else if (wl >= 645 && wl <= 750) { r = 1; }
+
+        let factor = 1.0;
+        if (wl >= 380 && wl < 420) factor = 0.35 + 0.65 * (wl - 380) / (420 - 380);
+        else if (wl > 700 && wl <= 750) factor = 0.35 + 0.65 * (750 - wl) / (750 - 700);
+
+        const gamma = 0.8;
+        const R = Math.round(255 * Math.pow(r * factor, gamma));
+        const G = Math.round(255 * Math.pow(g * factor, gamma));
+        const B = Math.round(255 * Math.pow(b * factor, gamma));
+        return { r: R, g: G, b: B, css: `rgb(${R}, ${G}, ${B})`, rgba: a => `rgba(${R}, ${G}, ${B}, ${a})` };
+      }
+
+      function mediumName(n) {
+        if (Math.abs(n - 1.00) < 0.02) return 'Повітря / Вакуум';
+        if (Math.abs(n - 1.33) < 0.03) return 'Вода';
+        if (n >= 1.45 && n <= 1.60) return 'Скло';
+        if (n >= 2.38 && n <= 2.46) return 'Алмаз';
+        return 'Середовище';
+      }
+
+      function drawGrid() {
+        ctx.fillStyle = '#0b0f19';
+        ctx.fillRect(0, 0, W, H);
+
+        // Minor 10px grid
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 10) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+        for (let y = 0; y <= H; y += 10) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
+        ctx.stroke();
+
+        // Major 50px grid
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.11)';
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 50) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+        for (let y = 0; y <= H; y += 50) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
+        ctx.stroke();
+      }
+
+      function drawNeonLine(x1, y1, x2, y2, color, width = 2.6, glow = 14, dashed = false) {
+        ctx.save();
+        if (dashed) ctx.setLineDash([7, 6]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = color;
+        ctx.shadowBlur = glow;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawArrowHead(x1, y1, x2, y2, color, size = 9) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - size * Math.cos(angle - 0.42), y2 - size * Math.sin(angle - 0.42));
+        ctx.lineTo(x2 - size * Math.cos(angle + 0.42), y2 - size * Math.sin(angle + 0.42));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // ---------- PHYSICS CALCULATIONS ----------
+      function calcSnell() {
+        const { alpha, n1, n2 } = state.snell;
+        const aRad = deg2rad(alpha);
+        const sinBetaRaw = (n1 / n2) * Math.sin(aRad);
+        const hasCrit = n1 > n2;
+        const critDeg = hasCrit ? rad2deg(Math.asin(n2 / n1)) : null;
+        const isTIR = hasCrit && sinBetaRaw >= 0.9999;
+        const betaDeg = isTIR ? null : rad2deg(Math.asin(clamp(sinBetaRaw, -1, 1)));
+        return { alpha, n1, n2, sinBetaRaw, hasCrit, critDeg, isTIR, betaDeg };
+      }
+
+      function calcLens() {
+        const { type, F: Fabs, d, h } = state.lens;
+        const F = type === 'converging' ? Fabs : -Fabs;
+        const atFocus = type === 'converging' && Math.abs(d - Fabs) < 0.12;
+        let f = null, Himg = null, gamma = null;
+        let nature = '', orientation = '', sizeDesc = '';
+
+        if (atFocus) {
+          nature = 'у нескінченності';
+          orientation = 'промені паралельні';
+          sizeDesc = '—';
+        } else {
+          f = (F * d) / (d - F);
+          gamma = Math.abs(f) / d;
+          Himg = -h * (f / d);
+          nature = f > 0 ? 'дійсне' : 'уявне';
+          orientation = Himg < 0 ? 'перевернуте' : 'пряме';
+          if (Math.abs(gamma - 1) < 0.03) sizeDesc = 'рівне за розміром';
+          else sizeDesc = gamma > 1 ? 'збільшене' : 'зменшене';
+        }
+        return { type, F, Fabs, d, h, atFocus, f, Himg, gamma, nature, orientation, sizeDesc };
+      }
+
+      function calcGrating() {
+        const { lambda, d } = state.grating; // nm, um
+        const dNm = d * 1000;
+        const kMax = Math.floor(dNm / lambda);
+        const orders = [];
+        for (let k = -kMax; k <= kMax; k++) {
+          const sinPhi = (k * lambda) / dNm;
+          if (Math.abs(sinPhi) < 0.995) {
+            const phiRad = Math.asin(sinPhi);
+            orders.push({ k, sinPhi, phiRad, phiDeg: rad2deg(phiRad) });
+          }
+        }
+        const k1 = orders.find(o => o.k === 1) || null;
+        return { lambda, d, dNm, kMax, orders, k1 };
+      }
+
+      // ---------- RENDER TAB 1: SNELL ----------
+      function renderSnell() {
+        const res = calcSnell();
+        const cx = W / 2;
+        const cy = H / 2;
+        const rayLen = Math.min(W, H) * 0.45;
+
+        // Medium tints
+        const tint1 = clamp((res.n1 - 1) / 1.5, 0, 1);
+        const tint2 = clamp((res.n2 - 1) / 1.5, 0, 1);
+        ctx.fillStyle = `rgba(34, 211, 238, ${0.02 + tint1 * 0.14})`;
+        ctx.fillRect(0, 0, W, cy);
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.04 + tint2 * 0.18})`;
+        ctx.fillRect(0, cy, W, H - cy);
+
+        // Interface line
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, cy);
+        ctx.lineTo(W, cy);
+        ctx.stroke();
+
+        // Medium labels
+        ctx.font = '600 13px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+        ctx.fillText(`Середовище 1: n₁ = ${res.n1.toFixed(2)} (${mediumName(res.n1)})`, 18, cy - 14);
+        ctx.fillText(`Середовище 2: n₂ = ${res.n2.toFixed(2)} (${mediumName(res.n2)})`, 18, cy + 26);
+
+        // Normal line
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, 24);
+        ctx.lineTo(cx, H - 24);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
+        ctx.fillText('Нормаль', cx + 8, 36);
+
+        // Critical angle visual guide if applicable
+        if (res.hasCrit) {
+          const cRad = deg2rad(res.critDeg);
+          const gx = cx - Math.sin(cRad) * (rayLen * 0.65);
+          const gy = cy - Math.cos(cRad) * (rayLen * 0.65);
+          ctx.save();
+          ctx.setLineDash([4, 5]);
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(gx, gy);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
+          ctx.font = '600 11px monospace';
+          ctx.fillText(`α₀=${res.critDeg.toFixed(1)}°`, gx - 54, gy - 4);
+          ctx.restore();
+        }
+
+        // Incident ray (top-left -> center)
+        const aRad = deg2rad(res.alpha);
+        const ix = cx - Math.sin(aRad) * rayLen;
+        const iy = cy - Math.cos(aRad) * rayLen;
+        drawNeonLine(ix, iy, cx, cy, '#ff2a5f', 3.2, 18);
+        drawArrowHead(ix, iy, (ix + cx) / 2, (iy + cy) / 2, '#ff2a5f', 10);
+
+        // Laser emitter body
+        ctx.save();
+        ctx.translate(ix, iy);
+        ctx.rotate(Math.atan2(cy - iy, cx - ix));
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#ff2a5f';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-28, -9, 28, 18);
+        ctx.strokeRect(-28, -9, 28, 18);
+        ctx.restore();
+
+        // Reflected ray (center -> top-right)
+        const rx = cx + Math.sin(aRad) * rayLen;
+        const ry = cy - Math.cos(aRad) * rayLen;
+        const reflIntensity = res.isTIR ? 1.0 : clamp(0.28 + 0.65 * Math.pow(res.alpha / 90, 2), 0.28, 0.92);
+        const reflColor = res.isTIR ? '#ff2a5f' : `rgba(245, 158, 11, ${reflIntensity.toFixed(2)})`;
+        drawNeonLine(cx, cy, rx, ry, reflColor, res.isTIR ? 3.2 : 2.2, res.isTIR ? 20 : 10);
+        drawArrowHead(cx, cy, (cx + rx) / 2, (cy + ry) / 2, reflColor, 9);
+
+        // Angle arcs
+        if (res.alpha > 1) {
+          // Incident angle arc
+          ctx.strokeStyle = 'rgba(255, 42, 95, 0.75)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 48, -Math.PI / 2 - aRad, -Math.PI / 2);
+          ctx.stroke();
+          ctx.fillStyle = '#ff6b8b';
+          ctx.font = '700 12px monospace';
+          const la = -Math.PI / 2 - aRad / 2;
+          ctx.fillText(`α=${res.alpha.toFixed(1)}°`, cx + Math.cos(la) * 68 - 22, cy + Math.sin(la) * 68);
+
+          // Reflected angle arc
+          ctx.strokeStyle = res.isTIR ? 'rgba(255, 42, 95, 0.75)' : 'rgba(245, 158, 11, 0.65)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 38, -Math.PI / 2, -Math.PI / 2 + aRad);
+          ctx.stroke();
+        }
+
+        // Refracted ray (center -> bottom-right)
+        if (!res.isTIR) {
+          const bRad = deg2rad(res.betaDeg);
+          const tx = cx + Math.sin(bRad) * rayLen;
+          const ty = cy + Math.cos(bRad) * rayLen;
+          drawNeonLine(cx, cy, tx, ty, '#22d3ee', 3.0, 16);
+          drawArrowHead(cx, cy, (cx + tx) / 2, (cy + ty) / 2, '#22d3ee', 10);
+
+          if (res.betaDeg > 1) {
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.8)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 52, Math.PI / 2 - bRad, Math.PI / 2);
+            ctx.stroke();
+            ctx.fillStyle = '#22d3ee';
+            ctx.font = '700 12px monospace';
+            const lb = Math.PI / 2 - bRad / 2;
+            ctx.fillText(`β=${res.betaDeg.toFixed(1)}°`, cx + Math.cos(lb) * 74 - 14, cy + Math.sin(lb) * 74 + 4);
+          }
+        }
+
+        // Hit point glow
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = res.isTIR ? '#ff2a5f' : '#22d3ee';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // HUD & Stats
+        statBeta.textContent = res.isTIR ? 'Відсутній (ПВВ)' : `${res.betaDeg.toFixed(1)}°`;
+        statBeta.style.color = res.isTIR ? 'var(--red)' : 'var(--cyan)';
+        statCrit.textContent = res.hasCrit ? `${res.critDeg.toFixed(1)}°` : 'Не існує (n₁ ≤ n₂)';
+
+        hudTopLeft.innerHTML = res.isTIR
+          ? `<div class="hud-pill hud-alert">⚡ Повне внутрішнє відбивання! (α &gt; α₀)</div>`
+          : `<div class="hud-pill"><span style="color:#ff2a5f">●</span> Падаючий &nbsp; <span style="color:#f59e0b">●</span> Відбитий &nbsp; <span style="color:#22d3ee">●</span> Заломлений</div>`;
+        hudBottomLeft.textContent = 'Спробуйте збільшити n₁ > n₂ та підняти кут α вище граничного α₀';
+      }
+
+      // ---------- RENDER TAB 2: THIN LENS ----------
+      function getLensTransform() {
+        const cx = W / 2;
+        const cy = H / 2;
+        const scale = Math.min(W / 86, H / 36); // px per cm
+        return { cx, cy, scale };
+      }
+
+      function renderLens() {
+        const res = calcLens();
+        const { cx, cy, scale } = getLensTransform();
+        const toX = cm => cx + cm * scale;
+        const toY = cm => cy - cm * scale;
+
+        // Optical axis
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(16, cy);
+        ctx.lineTo(W - 16, cy);
+        ctx.stroke();
+
+        // Draw Lens
+        const lensHalfH = Math.min(H * 0.42, 165);
+        ctx.save();
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - lensHalfH);
+        ctx.lineTo(cx, cy + lensHalfH);
+        ctx.stroke();
+
+        // Lens arrowheads (standard physics notation)
+        const dir = res.type === 'converging' ? 1 : -1;
+        const ah = 12;
+        ctx.beginPath();
+        // Top cap
+        ctx.moveTo(cx - ah, cy - lensHalfH + dir * ah);
+        ctx.lineTo(cx, cy - lensHalfH);
+        ctx.lineTo(cx + ah, cy - lensHalfH + dir * ah);
+        // Bottom cap
+        ctx.moveTo(cx - ah, cy + lensHalfH - dir * ah);
+        ctx.lineTo(cx, cy + lensHalfH);
+        ctx.lineTo(cx + ah, cy + lensHalfH - dir * ah);
+        ctx.stroke();
+        ctx.restore();
+
+        // Subtle glass body
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.08)';
+        ctx.beginPath();
+        if (res.type === 'converging') {
+          ctx.ellipse(cx, cy, 11, lensHalfH, 0, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(cx - 12, cy - lensHalfH);
+          ctx.quadraticCurveTo(cx - 2, cy, cx - 12, cy + lensHalfH);
+          ctx.lineTo(cx + 12, cy + lensHalfH);
+          ctx.quadraticCurveTo(cx + 2, cy, cx + 12, cy - lensHalfH);
+          ctx.closePath();
+        }
+        ctx.fill();
+
+        // Foci points (F and 2F)
+        const marks = [
+          { x: -res.Fabs, label: 'F', primary: true },
+          { x: res.Fabs, label: 'F', primary: true },
+          { x: -2 * res.Fabs, label: '2F', primary: false },
+          { x: 2 * res.Fabs, label: '2F', primary: false }
+        ];
+        marks.forEach(m => {
+          const px = toX(m.x);
+          if (px < 12 || px > W - 12) return;
+          ctx.fillStyle = m.primary ? '#f59e0b' : 'rgba(148, 163, 184, 0.65)';
+          ctx.beginPath();
+          ctx.arc(px, cy, m.primary ? 4.5 : 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = m.primary ? '700 12px monospace' : '500 11px monospace';
+          ctx.fillText(m.label, px - 6, cy + 19);
+        });
+
+        // Object coordinates
+        const objX = -res.d;
+        const objY = res.h;
+        const farRight = (W - cx) / scale + 8;
+        const farLeft = -cx / scale - 8;
+
+        // Helper for ray lines clamped to canvas bounds
+        const drawPhysLine = (x1, y1, x2, y2, color, width = 2, dashed = false) => {
+          drawNeonLine(toX(x1), toY(y1), toX(x2), toY(y2), color, width, dashed ? 4 : 10, dashed);
+        };
+
+        // --- 3 CHARACTERISTIC RAYS ---
+        // Ray 1: Parallel to axis -> through focus
+        const r1Col = '#ff2a5f';
+        drawPhysLine(objX, objY, 0, objY, r1Col, 2.2, false);
+        const slope1 = -objY / res.F; // F>0 goes down through (+F,0); F<0 goes up away from (-|F|,0)
+        drawPhysLine(0, objY, farRight, objY + slope1 * farRight, r1Col, 2.2, false);
+        if (res.type === 'diverging') {
+          drawPhysLine(0, objY, res.F, 0, 'rgba(255, 42, 95, 0.55)', 1.6, true);
+        } else if (!res.atFocus && res.f < 0) {
+          drawPhysLine(0, objY, res.f, res.Himg, 'rgba(255, 42, 95, 0.55)', 1.6, true);
+        }
+
+        // Ray 2: Straight through optical center (0, 0)
+        const r2Col = '#22d3ee';
+        const slope2 = -objY / res.d;
+        drawPhysLine(objX, objY, farRight, slope2 * farRight, r2Col, 2.2, false);
+        if (!res.atFocus && res.f < 0 && res.f < objX) {
+          drawPhysLine(objX, objY, res.f, res.Himg, 'rgba(34, 211, 238, 0.55)', 1.6, true);
+        }
+
+        // Ray 3: Through front focus -> exits parallel
+        const r3Col = '#f59e0b';
+        if (!res.atFocus) {
+          const yLens3 = res.Himg;
+          if (Math.abs(yLens3) < 60) {
+            if (res.type === 'converging') {
+              drawPhysLine(objX, objY, 0, yLens3, r3Col, 2.2, false);
+              if (res.d < res.Fabs) {
+                drawPhysLine(-res.Fabs, 0, objX, objY, 'rgba(245, 158, 11, 0.45)', 1.5, true);
+              }
+              drawPhysLine(0, yLens3, farRight, yLens3, r3Col, 2.2, false);
+              if (res.f < 0) {
+                drawPhysLine(0, yLens3, res.f, res.Himg, 'rgba(245, 158, 11, 0.55)', 1.6, true);
+              }
+            } else {
+              // Diverging: aimed at right focus (+|F|, 0)
+              drawPhysLine(objX, objY, 0, yLens3, r3Col, 2.2, false);
+              drawPhysLine(0, yLens3, res.Fabs, 0, 'rgba(245, 158, 11, 0.4)', 1.5, true);
+              drawPhysLine(0, yLens3, farRight, yLens3, r3Col, 2.2, false);
+              drawPhysLine(0, yLens3, res.f, res.Himg, 'rgba(245, 158, 11, 0.55)', 1.6, true);
+            }
+          }
+        }
+
+        // Draw Object Arrow
+        const oxPx = toX(objX), oyPx = toY(objY);
+        drawNeonLine(oxPx, cy, oxPx, oyPx, '#10b981', 4, 14, false);
+        drawArrowHead(oxPx, cy, oxPx, oyPx, '#10b981', 12);
+        // Drag handle ring on object tip
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.8)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(oxPx, oyPx, 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText('Предмет', oxPx - 26, oyPx - 14);
+
+        // Draw Image Arrow
+        if (!res.atFocus) {
+          const ixPx = toX(res.f), iyPx = toY(res.Himg);
+          const isVirtual = res.f < 0;
+          const imgColor = isVirtual ? '#a78bfa' : '#38bdf8';
+          if (ixPx > -200 && ixPx < W + 200) {
+            drawNeonLine(ixPx, cy, ixPx, iyPx, imgColor, 4, 16, isVirtual);
+            drawArrowHead(ixPx, cy, ixPx, iyPx, imgColor, 12);
+            ctx.fillStyle = imgColor;
+            ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+            const lblY = res.Himg >= 0 ? iyPx - 12 : iyPx + 20;
+            ctx.fillText(isVirtual ? 'Уявне зображення' : 'Дійсне зображення', ixPx - 48, lblY);
+          }
+        }
+
+        // HUD & Stats
+        if (res.atFocus) {
+          statLensFimg.textContent = '∞ (нескінченність)';
+          statLensGamma.textContent = '∞';
+          hudTopLeft.innerHTML = `<div class="hud-pill hud-alert">Предмет у фокусі (d = F): зображення у нескінченності</div>`;
+        } else {
+          statLensFimg.textContent = `${res.f.toFixed(1)} см`;
+          statLensGamma.textContent = `${res.gamma.toFixed(2)}×`;
+          const badgeCol = res.f > 0 ? '#38bdf8' : '#a78bfa';
+          hudTopLeft.innerHTML = `
+            <div class="hud-pill">
+              <strong style="color:${badgeCol}">Зображення:</strong>
+              <span>${res.nature}, ${res.sizeDesc}, ${res.orientation}</span>
+            </div>`;
+        }
+        hudBottomLeft.textContent = 'Підказка: перетягуйте мишкою вершину зеленого предмета або оранжеву точку фокуса F';
+      }
+
+      // ---------- RENDER TAB 3: DIFFRACTION GRATING ----------
+      function renderGrating() {
+        const res = calcGrating();
+        const col = wavelengthToRGB(res.lambda);
+
+        const laserX = 48;
+        const gratingX = Math.max(150, W * 0.25);
+        const screenX = W - Math.max(125, W * 0.18);
+        const Lpx = screenX - gratingX; // visual distance to screen
+        const cy = H / 2;
+
+        // Incident laser beam
+        drawNeonLine(laserX, cy, gratingX, cy, col.css, 4, 20);
+        // Laser source box
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = col.css;
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(14, cy - 14, 38, 28);
+        ctx.strokeRect(14, cy - 14, 38, 28);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 10px monospace';
+        ctx.fillText('ЛАЗЕР', 17, cy + 3);
+
+        // Optical axis reference
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(gratingX, cy);
+        ctx.lineTo(screenX, cy);
+        ctx.stroke();
+        ctx.restore();
+
+        // Diffraction grating slits
+        const gHalf = Math.min(H * 0.32, 125);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(gratingX, cy - gHalf);
+        ctx.lineTo(gratingX, cy + gHalf);
+        ctx.stroke();
+
+        // Slit visual density reacts to d
+        const slitStep = clamp(res.d * 4.2, 5, 18);
+        ctx.strokeStyle = col.rgba(0.9);
+        ctx.lineWidth = 1.6;
+        for (let y = cy - gHalf + 6; y < cy + gHalf - 6; y += slitStep) {
+          ctx.beginPath();
+          ctx.moveTo(gratingX - 4, y);
+          ctx.lineTo(gratingX + 4, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 12px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText(`Ґратка (d=${res.d.toFixed(2)} мкм)`, gratingX - 58, cy - gHalf - 12);
+
+        // Screen bar
+        const scrTop = 26;
+        const scrBot = H - 26;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.fillRect(screenX - 4, scrTop, 8, scrBot - scrTop);
+        ctx.strokeRect(screenX - 4, scrTop, 8, scrBot - scrTop);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('Екран', screenX - 18, scrTop - 8);
+
+        // Challenge 3 Target Marker on screen
+        if (state.challenge.active && state.challenge.current === 2) {
+          const tRad = deg2rad(state.challenge.targetPhiDeg);
+          const ty = cy - Lpx * Math.tan(tRad); // upper k=+1 target
+          const hitTolPx = Lpx * Math.tan(deg2rad(state.challenge.targetPhiDeg + 0.45)) - Lpx * Math.tan(tRad);
+          const bandH = Math.max(12, hitTolPx * 2);
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.shadowColor = '#f59e0b';
+          ctx.shadowBlur = 12;
+          ctx.fillRect(screenX - 12, ty - bandH / 2, 24, bandH);
+          ctx.strokeRect(screenX - 12, ty - bandH / 2, 24, bandH);
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '700 11px monospace';
+          ctx.fillText('◄ ЦІЛЬ (k=+1)', screenX + 18, ty + 4);
+          ctx.restore();
+        }
+
+        // Intensity graph I(y) behind screen
+        const graphBaseX = screenX + 14;
+        const graphMaxW = Math.min(82, W - screenX - 24);
+        if (graphMaxW > 20) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(graphBaseX, scrTop);
+          for (let py = scrTop; py <= scrBot; py += 2) {
+            const dy = cy - py;
+            const phi = Math.atan2(dy, Lpx);
+            const sinP = Math.sin(phi);
+            // Multi-slit interference envelope (N=7 slits visual)
+            const N = 7;
+            const u = (Math.PI * res.dNm * sinP) / res.lambda;
+            let I = 1;
+            const sinU = Math.sin(u);
+            if (Math.abs(sinU) > 1e-4) {
+              I = Math.pow(Math.sin(N * u) / (N * sinU), 2);
+            }
+            // Sinc envelope for slit width a = d/4
+            const v = u / 4;
+            const sinc = Math.abs(v) > 1e-4 ? Math.sin(v) / v : 1;
+            I *= sinc * sinc;
+            ctx.lineTo(graphBaseX + I * graphMaxW, py);
+          }
+          ctx.lineTo(graphBaseX, scrBot);
+          ctx.closePath();
+          ctx.fillStyle = col.rgba(0.18);
+          ctx.fill();
+          ctx.strokeStyle = col.rgba(0.85);
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Diffracted rays & maxima spots
+        let lastLabelY = -999;
+        res.orders.forEach(ord => {
+          const yHit = cy - Lpx * Math.tan(ord.phiRad);
+          const falloff = 1 / (1 + 0.38 * Math.abs(ord.k));
+          const rayColor = col.rgba(0.28 + 0.72 * falloff);
+
+          if (yHit >= scrTop && yHit <= scrBot) {
+            drawNeonLine(gratingX, cy, screenX, yHit, rayColor, ord.k === 0 ? 3.2 : 1.9, ord.k === 0 ? 18 : 10);
+
+            // Bright interference spot on screen
+            ctx.save();
+            const spotR = ord.k === 0 ? 6.5 : Math.max(3, 5.2 * falloff);
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = col.css;
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.arc(screenX, yHit, spotR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Label order if spacing allows
+            if (Math.abs(yHit - lastLabelY) > 17) {
+              ctx.fillStyle = '#e2e8f0';
+              ctx.font = '700 11px monospace';
+              const sign = ord.k > 0 ? '+' : '';
+              ctx.fillText(`k=${sign}${ord.k}`, screenX - 44, yHit + 4);
+              lastLabelY = yHit;
+            }
+          } else {
+            // Clip ray cleanly to top/bottom edge of canvas
+            const targetY = yHit < scrTop ? scrTop : scrBot;
+            const frac = (targetY - cy) / (yHit - cy);
+            const hitX = gratingX + Lpx * frac;
+            drawNeonLine(gratingX, cy, hitX, targetY, col.rgba(0.25), 1.4, 4);
+          }
+        });
+
+        // HUD & Stats
+        statPhi1.textContent = res.k1 ? `${res.k1.phiDeg.toFixed(2)}°` : 'Не існує';
+        statKmax.textContent = `±${res.kMax}`;
+        valGratingLambda.style.color = col.css;
+
+        hudTopLeft.innerHTML = `
+          <div class="hud-pill">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${col.css};box-shadow:0 0 10px ${col.css}"></span>
+            <span>λ = <strong>${res.lambda} нм</strong> &nbsp;|&nbsp; Максимумів: <strong>${res.kMax * 2 + 1}</strong></span>
+          </div>`;
+        hudBottomLeft.textContent = 'Праворуч від екрана показано профіль інтенсивності інтерференційних максимумів I(y)';
+      }
+
+      // ---------- THEORY & LIVE FORMULAS ----------
+      function updateTheory() {
+        if (state.tab === 'snell') {
+          const r = calcSnell();
+          const sinA = Math.sin(deg2rad(r.alpha));
+          const leftVal = r.n1 * sinA;
+          const betaStr = r.isTIR
+            ? `<span style="color:var(--red)">sin β = ${r.sinBetaRaw.toFixed(3)} ≥ 1 → ПВВ!</span>`
+            : `${r.n2.toFixed(2)} · sin(${r.betaDeg.toFixed(1)}°) = ${leftVal.toFixed(3)}`;
+          const critFormula = r.hasCrit
+            ? `sin α₀ = ${r.n2.toFixed(2)} / ${r.n1.toFixed(2)} = ${(r.n2 / r.n1).toFixed(3)} ⇒ α₀ = ${r.critDeg.toFixed(1)}°`
+            : `n₁ ≤ n₂ → повне внутрішнє відбивання неможливе`;
+
+          theoryBody.innerHTML = `
+            <p class="theory-text">
+              На межі двох середовищ світло змінює напрямок через різну швидкість поширення. Якщо промінь іде з оптично густішого середовища в менш густе (<b>n₁ &gt; n₂</b>) під кутом <b>α ≥ α₀</b>, виникає <b>повне внутрішнє відбивання</b>.
+            </p>
+            <div class="formula-box">
+              <div class="formula-main">n₁ · sin α = n₂ · sin β</div>
+              <div class="formula-live">${r.n1.toFixed(2)} · sin(${r.alpha.toFixed(1)}°) = ${leftVal.toFixed(3)}<br>${betaStr}</div>
+            </div>
+            <div class="formula-box">
+              <div class="formula-main">sin α₀ = <span class="frac"><span class="num">n₂</span><span class="den">n₁</span></span></div>
+              <div class="formula-live">${critFormula}</div>
+            </div>`;
+        } else if (state.tab === 'lens') {
+          const r = calcLens();
+          const invF = (1 / r.F).toFixed(4);
+          const invD = (1 / r.d).toFixed(4);
+          const invFimg = r.atFocus ? '0' : (1 / r.f).toFixed(4);
+          const fStr = r.atFocus ? '∞' : `${r.f.toFixed(1)} см ${r.f < 0 ? '(уявне)' : '(дійсне)'}`;
+          const gStr = r.atFocus ? '∞' : `${Math.abs(r.f).toFixed(1)} / ${r.d.toFixed(1)} = ${r.gamma.toFixed(2)}×`;
+
+          theoryBody.innerHTML = `
+            <p class="theory-text">
+              Тонка лінза заломлює промені так, що паралельні промені збираються у фокусі <b>F</b> (збиральна, F &gt; 0) або їхні продовження сходяться у фокусі (розсіювальна, F &lt; 0). Знак <b>f &lt; 0</b> означає уявне зображення.
+            </p>
+            <div class="formula-box">
+              <div class="formula-main">
+                <span class="frac"><span class="num">1</span><span class="den">F</span></span> =
+                <span class="frac"><span class="num">1</span><span class="den">d</span></span> +
+                <span class="frac"><span class="num">1</span><span class="den">f</span></span>
+              </div>
+              <div class="formula-live">
+                1/(${r.F.toFixed(1)}) = 1/${r.d.toFixed(1)} + 1/f ⇒ ${invF} = ${invD} + (${invFimg})<br>
+                f = ${fStr}
+              </div>
+            </div>
+            <div class="formula-box">
+              <div class="formula-main">
+                Γ = <span class="frac"><span class="num">|f|</span><span class="den">d</span></span> =
+                <span class="frac"><span class="num">H</span><span class="den">h</span></span>
+              </div>
+              <div class="formula-live">Γ = ${gStr}</div>
+            </div>`;
+        } else {
+          const r = calcGrating();
+          const phi1Str = r.k1
+            ? `sin φ₁ = ${r.lambda} / ${r.dNm.toFixed(0)} = ${r.k1.sinPhi.toFixed(3)} ⇒ φ₁ = ${r.k1.phiDeg.toFixed(2)}°`
+            : `λ > d → максимум 1-го порядку не спостерігається`;
+
+          theoryBody.innerHTML = `
+            <p class="theory-text">
+              Дифракційна ґратка розкладає світло завдяки інтерференції хвиль від багатьох щілин. Підсилення (максимуми порядку <b>k</b>) виникає під кутами, де різниця ходу дорівнює цілому числу довжин хвиль <b>kλ</b>.
+            </p>
+            <div class="formula-box">
+              <div class="formula-main">d · sin φ = k · λ</div>
+              <div class="formula-live">
+                d = ${r.d.toFixed(2)} мкм = ${r.dNm.toFixed(0)} нм, λ = ${r.lambda} нм<br>
+                (k=1): ${phi1Str}
+              </div>
+            </div>
+            <div class="formula-box">
+              <div class="formula-main">kₘₐₓ = ⌊ <span class="frac"><span class="num">d</span><span class="den">λ</span></span> ⌋</div>
+              <div class="formula-live">kₘₐₓ = ⌊ ${r.dNm.toFixed(0)} / ${r.lambda} ⌋ = ${r.kMax}</div>
+            </div>`;
+        }
+      }
+
+      // ---------- CHALLENGES ENGINE ----------
+      const challenges = [
+        {
+          tab: 'snell',
+          desc: '<b>Завдання 1:</b> Налаштуй показники заломлення <b>n₁</b>, <b>n₂</b> та кут падіння <b>α</b> так, щоб досягти <b>повного внутрішнього відбивання</b>.',
+          setup() {
+            state.snell.n1 = 1.00;
+            state.snell.n2 = 1.33;
+            state.snell.alpha = 30;
+            syncInputsFromState();
+          },
+          check() {
+            const r = calcSnell();
+            if (r.isTIR) {
+              return { ok: true, msg: '✅ Виконано! Промінь повністю відбився всередину першого середовища.' };
+            }
+            if (r.n1 <= r.n2) {
+              return {
+                ok: false,
+                msg: 'Зараз промінь заломлюється у друге середовище.',
+                hint: 'Промінь має переходити з оптично густішого середовища в менш густе (n₁ > n₂). Обери пресет «Скло → Повітря» або збільш n₁.'
+              };
+            }
+            return {
+              ok: false,
+              msg: `Середовища обрано правильно (α₀ = ${r.critDeg.toFixed(1)}°), але кут α = ${r.alpha.toFixed(1)}° замалий.`,
+              hint: `Збільшуй кут падіння α, поки він не перевищить граничний кут α₀ = ${r.critDeg.toFixed(1)}°.`
+            };
+          }
+        },
+        {
+          tab: 'lens',
+          desc: '<b>Завдання 2:</b> За допомогою <b>збиральної</b> лінзи отримай <b>дійсне, перевернуте та збільшене у 2 рази</b> зображення (Γ = 2.00 ± 0.05).',
+          setup() {
+            state.lens.type = 'converging';
+            state.lens.F = 10.0;
+            state.lens.d = 26.0;
+            state.lens.h = 5.0;
+            syncInputsFromState();
+          },
+          check() {
+            const r = calcLens();
+            if (r.type === 'converging' && !r.atFocus && r.f > 0 && Math.abs(r.gamma - 2.0) <= 0.05) {
+              return { ok: true, msg: `✅ Виконано! Отримано дійсне, перевернуте зображення зі збільшенням Γ = ${r.gamma.toFixed(2)}×.` };
+            }
+            if (r.type !== 'converging') {
+              return {
+                ok: false,
+                msg: 'Обрано розсіювальну лінзу.',
+                hint: 'Розсіювальна лінза дає лише уявні й зменшені зображення. Перемкни тип лінзи на «Збиральна (F > 0)».'
+              };
+            }
+            if (r.atFocus || r.f < 0) {
+              return {
+                ok: false,
+                msg: 'Зараз зображення не є дійсним (d ≤ F).',
+                hint: 'Для дійсного зображення предмет має бути далі за фокус (d > F). Для Γ = 2× встанови d = 1.5·F.'
+              };
+            }
+            if (r.gamma < 1.95) {
+              return {
+                ok: false,
+                msg: `Поточне збільшення Γ = ${r.gamma.toFixed(2)}× (потрібно 2.00 ± 0.05).`,
+                hint: `Збільшення замале. Присувай предмет ближче до фокуса F (спробуй d = ${(1.5 * r.Fabs).toFixed(1)} см).`
+              };
+            }
+            return {
+              ok: false,
+              msg: `Поточне збільшення Γ = ${r.gamma.toFixed(2)}× (потрібно 2.00 ± 0.05).`,
+              hint: `Збільшення завелике. Трохи відсунь предмет від фокуса F (орієнтир d = ${(1.5 * r.Fabs).toFixed(1)} см).`
+            };
+          }
+        },
+        {
+          tab: 'grating',
+          desc: '<b>Завдання 3:</b> Підбери довжину хвилі лазера <b>λ</b> так, щоб максимум 1-го порядку (<b>k = +1</b>) потрапив точно в оранжеву цільову мітку на екрані.',
+          setup() {
+            state.grating.d = 2.00;
+            state.grating.lambda = 430;
+            syncInputsFromState();
+          },
+          check() {
+            const r = calcGrating();
+            const targetPhi = state.challenge.targetPhiDeg;
+            if (r.k1 && Math.abs(r.k1.phiDeg - targetPhi) <= 0.45) {
+              return { ok: true, msg: `✅ Влучно! Максимум k = +1 (${r.k1.phiDeg.toFixed(2)}°) потрапив у цільову зону.` };
+            }
+            const neededLambda = r.dNm * Math.sin(deg2rad(targetPhi));
+            if (neededLambda < 380 || neededLambda > 750) {
+              return {
+                ok: false,
+                msg: 'За поточного періоду ґратки d влучити у видимому спектрі неможливо.',
+                hint: 'Поверни період ґратки d на значення 2.00 мкм, а потім налаштуй довжину хвилі λ.'
+              };
+            }
+            if (!r.k1 || r.k1.phiDeg < targetPhi) {
+              return {
+                ok: false,
+                msg: `Максимум k = +1 зараз нижче цілі (φ₁ = ${r.k1 ? r.k1.phiDeg.toFixed(1) : 0}°).`,
+                hint: 'За формулою d·sin(φ) = k·λ збільш довжину хвилі λ (зсунь повзунок праворуч, у бік жовтого/червоного).'
+              };
+            }
+            return {
+              ok: false,
+              msg: `Максимум k = +1 зараз вище цілі (φ₁ = ${r.k1.phiDeg.toFixed(1)}°).`,
+              hint: 'Зменш довжину хвилі λ (зсунь повзунок ліворуч, у бік зеленого/синього).'
+            };
+          }
+        }
+      ];
+
+      function updateChallengeUI() {
+        const doneCount = state.challenge.completed.filter(Boolean).length;
+        challengeBadge.textContent = `${doneCount}/3`;
+        chProgressText.textContent = `Пройдено: ${doneCount}/3`;
+
+        chBtns.forEach((btn, idx) => {
+          btn.classList.toggle('active', idx === state.challenge.current);
+          btn.classList.toggle('done', state.challenge.completed[idx]);
+          btn.textContent = state.challenge.completed[idx] ? `✓ Завдання ${idx + 1}` : `Завдання ${idx + 1}`;
+        });
+
+        if (!state.challenge.active) return;
+
+        const ch = challenges[state.challenge.current];
+        chDesc.innerHTML = ch.desc;
+        const verdict = ch.check();
+
+        if (verdict.ok && !state.challenge.completed[state.challenge.current]) {
+          state.challenge.completed[state.challenge.current] = true;
+          state.challenge.hintVisible = false;
+          updateChallengeUI();
+          return;
+        }
+
+        const isDone = verdict.ok || state.challenge.completed[state.challenge.current];
+        chStatus.textContent = verdict.ok
+          ? verdict.msg
+          : (state.challenge.completed[state.challenge.current] ? '✅ Це завдання вже зараховано! Можеш перейти далі або експериментувати.' : verdict.msg);
+        chStatus.classList.toggle('success', isDone);
+
+        if (state.challenge.hintVisible && verdict.hint) {
+          chHintBox.textContent = verdict.hint;
+          chHintBox.classList.add('show');
+        } else {
+          chHintBox.classList.remove('show');
+        }
+
+        const hasNext = state.challenge.current < 2;
+        btnNextCh.classList.toggle('hidden', !(isDone && hasNext));
+      }
+
+      function startChallenge(index) {
+        state.challenge.current = index;
+        state.challenge.hintVisible = false;
+        const ch = challenges[index];
+        switchTab(ch.tab, false);
+        if (!state.challenge.completed[index]) {
+          ch.setup();
+        }
+        renderAll();
+      }
+
+      // ---------- UI SYNC & RENDER LOOP ----------
+      function syncInputsFromState() {
+        snellAlpha.value = state.snell.alpha;
+        snellN1.value = state.snell.n1;
+        snellN2.value = state.snell.n2;
+        valSnellAlpha.textContent = `${state.snell.alpha.toFixed(1)}°`;
+        valSnellN1.textContent = state.snell.n1.toFixed(2);
+        valSnellN2.textContent = state.snell.n2.toFixed(2);
+
+        btnConverging.classList.toggle('active', state.lens.type === 'converging');
+        btnDiverging.classList.toggle('active', state.lens.type === 'diverging');
+        lensF.value = state.lens.F;
+        lensD.value = state.lens.d;
+        lensH.value = state.lens.h;
+        valLensF.textContent = `${state.lens.F.toFixed(1)} см`;
+        valLensD.textContent = `${state.lens.d.toFixed(1)} см`;
+        valLensH.textContent = `${state.lens.h.toFixed(1)} см`;
+
+        gratingLambda.value = state.grating.lambda;
+        gratingD.value = state.grating.d;
+        valGratingLambda.textContent = `${state.grating.lambda} нм`;
+        valGratingD.textContent = `${state.grating.d.toFixed(2)} мкм`;
+      }
+
+      function switchTab(tabName, updateCh = true) {
+        state.tab = tabName;
+        tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+        Object.keys(ctrlPanels).forEach(k => ctrlPanels[k].classList.toggle('hidden', k !== tabName));
+        if (updateCh && state.challenge.active) {
+          const matchingIdx = challenges.findIndex(c => c.tab === tabName);
+          if (matchingIdx !== -1) state.challenge.current = matchingIdx;
+        }
+        renderAll();
+      }
+
+      function renderAll() {
+        syncInputsFromState();
+        drawGrid();
+        if (state.tab === 'snell') renderSnell();
+        else if (state.tab === 'lens') renderLens();
+        else renderGrating();
+
+        updateTheory();
+        updateChallengeUI();
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        dpr = window.devicePixelRatio || 1;
+        W = Math.max(300, Math.floor(rect.width));
+        H = Math.max(320, Math.floor(rect.height));
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderAll();
+      }
+
+      // ---------- EVENT LISTENERS ----------
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Snell inputs
+      snellAlpha.addEventListener('input', e => { state.snell.alpha = parseFloat(e.target.value); renderAll(); });
+      snellN1.addEventListener('input', e => { state.snell.n1 = parseFloat(e.target.value); renderAll(); });
+      snellN2.addEventListener('input', e => { state.snell.n2 = parseFloat(e.target.value); renderAll(); });
+
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.preset;
+          if (p === 'air-water') { state.snell.n1 = 1.00; state.snell.n2 = 1.33; }
+          if (p === 'glass-air') { state.snell.n1 = 1.50; state.snell.n2 = 1.00; }
+          if (p === 'diamond-air') { state.snell.n1 = 2.42; state.snell.n2 = 1.00; }
+          renderAll();
+        });
+      });
+
+      // Lens inputs
+      btnConverging.addEventListener('click', () => { state.lens.type = 'converging'; renderAll(); });
+      btnDiverging.addEventListener('click', () => { state.lens.type = 'diverging'; renderAll(); });
+      lensF.addEventListener('input', e => { state.lens.F = parseFloat(e.target.value); renderAll(); });
+      lensD.addEventListener('input', e => { state.lens.d = parseFloat(e.target.value); renderAll(); });
+      lensH.addEventListener('input', e => { state.lens.h = parseFloat(e.target.value); renderAll(); });
+
+      // Grating inputs
+      gratingLambda.addEventListener('input', e => { state.grating.lambda = parseInt(e.target.value, 10); renderAll(); });
+      gratingD.addEventListener('input', e => { state.grating.d = parseFloat(e.target.value); renderAll(); });
+
+      // Challenge controls
+      btnChallengeToggle.addEventListener('click', () => {
+        state.challenge.active = !state.challenge.active;
+        btnChallengeToggle.classList.toggle('active', state.challenge.active);
+        challengeCard.classList.toggle('hidden', !state.challenge.active);
+        if (state.challenge.active) {
+          const firstIncomplete = state.challenge.completed.findIndex(v => !v);
+          startChallenge(firstIncomplete === -1 ? 0 : firstIncomplete);
+        } else {
+          renderAll();
+        }
+      });
+
+      chBtns.forEach(btn => {
+        btn.addEventListener('click', () => startChallenge(parseInt(btn.dataset.ch, 10)));
+      });
+
+      btnHint.addEventListener('click', () => {
+        state.challenge.hintVisible = !state.challenge.hintVisible;
+        updateChallengeUI();
+      });
+
+      btnNextCh.addEventListener('click', () => {
+        if (state.challenge.current < 2) startChallenge(state.challenge.current + 1);
+      });
+
+      // Interactive Dragging on Canvas for Thin Lens
+      function getPointerCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', e => {
+        if (state.tab !== 'lens') return;
+        const { x, y } = getPointerCoords(e);
+        const { cx, cy, scale } = getLensTransform();
+        const ox = cx - state.lens.d * scale;
+        const oy = cy - state.lens.h * scale;
+        const flx = cx - state.lens.F * scale;
+        const frx = cx + state.lens.F * scale;
+
+        if (Math.hypot(x - ox, y - oy) < 22 || (Math.abs(x - ox) < 14 && y >= Math.min(cy, oy) && y <= Math.max(cy, oy))) {
+          state.drag.target = 'object';
+          canvas.setPointerCapture(e.pointerId);
+        } else if (Math.hypot(x - flx, y - cy) < 18) {
+          state.drag.target = 'focusL';
+          canvas.setPointerCapture(e.pointerId);
+        } else if (Math.hypot(x - frx, y - cy) < 18) {
+          state.drag.target = 'focusR';
+          canvas.setPointerCapture(e.pointerId);
+        }
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (state.tab !== 'lens') {
+          canvas.style.cursor = 'default';
+          return;
+        }
+        const { x, y } = getPointerCoords(e);
+        const { cx, cy, scale } = getLensTransform();
+
+        if (!state.drag.target) {
+          const ox = cx - state.lens.d * scale;
+          const oy = cy - state.lens.h * scale;
+          const flx = cx - state.lens.F * scale;
+          const frx = cx + state.lens.F * scale;
+          const over = Math.hypot(x - ox, y - oy) < 22 || Math.hypot(x - flx, y - cy) < 18 || Math.hypot(x - frx, y - cy) < 18;
+          canvas.style.cursor = over ? 'grab' : 'default';
+          return;
+        }
+
+        canvas.style.cursor = 'grabbing';
+        if (state.drag.target === 'object') {
+          const newD = clamp((cx - x) / scale, 2, 45);
+          const newH = clamp((cy - y) / scale, 1.5, 11);
+          state.lens.d = Math.round(newD * 5) / 5;
+          state.lens.h = Math.round(newH * 2) / 2;
+        } else if (state.drag.target === 'focusL') {
+          const newF = clamp((cx - x) / scale, 4, 22);
+          state.lens.F = Math.round(newF * 2) / 2;
+        } else if (state.drag.target === 'focusR') {
+          const newF = clamp((x - cx) / scale, 4, 22);
+          state.lens.F = Math.round(newF * 2) / 2;
+        }
+        renderAll();
+      });
+
+      const endDrag = () => { state.drag.target = null; };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      // Init
+      const ro = new ResizeObserver(resizeCanvas);
+      ro.observe(stage);
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>
